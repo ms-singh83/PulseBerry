@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pulseberry"
+version = "1.0.0"
+description = "Turns raw patient CSVs into one clean, private dataset that answers counts, not records"
+requires-python = ">=3.11"
+dependencies = ["duckdb>=1.2", "fastapi>=0.110", "uvicorn>=0.29", "pydantic>=2.6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.5"]
+
+[project.scripts]
+pulseberry = "pulseberry.cli:main"
+
+[tool.setuptools]
+packages = ["pulseberry"]
+
+[tool.setuptools.package-data]
+pulseberry = ["reference/*.csv", "static/*"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+# The data holds local calendar dates, so "today" is the local date too.
+extend-ignore = ["DTZ011"]

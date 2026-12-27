@@ -1,0 +1,16 @@
+# Never commit patient data, output or keys
+*.csv
+!pulseberry/reference/*.csv
+*.zip
+*.duckdb
+*.sqlite
+*.key
+.env
+/output/
+/data/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+build/

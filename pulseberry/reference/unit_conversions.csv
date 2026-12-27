@@ -1,0 +1,15 @@
+loinc,from_unit,to_unit,min_value,max_value,factor,offset,rule,why
+4548-4,mmol/mol,%,,,0.09148,2.152,unit_converted,HbA1c IFCC to NGSP master equation
+10834-0,g/L,g/dL,,10,1,0,unit_label_fixed,Globulin of 2 to 4 is only possible in g/dL so the g/L label is wrong
+10834-0,g/L,g/dL,10,,0.1,0,unit_converted,Globulin genuinely reported in g/L
+2885-2,g/dL,g/dL,20,,0.1,0,unit_label_fixed,Total protein of 60 to 80 is only possible in g/L so the g/dL label is wrong
+2885-2,g/L,g/dL,,,0.1,0,unit_converted,Total protein in g/L
+2339-0,mmol/L,mg/dL,,,18.016,0,unit_converted,Glucose
+2345-7,mmol/L,mg/dL,,,18.016,0,unit_converted,Glucose
+38483-4,umol/L,mg/dL,,,0.01131,0,unit_converted,Creatinine
+2160-0,umol/L,mg/dL,,,0.01131,0,unit_converted,Creatinine
+33914-3,mL/min,mL/min/{1.73_m2},,,1,0,unit_spelling,This LOINC code is by definition per 1.73 m2
+*,[iU]/L,U/L,,,1,0,unit_spelling,Same unit written two ways
+*,K/uL,10*3/uL,,,1,0,unit_spelling,Same unit written two ways
+*,ng/dl,ng/dL,,,1,0,unit_spelling,Same unit written two ways
+*,mg/dl,mg/dL,,,1,0,unit_spelling,Same unit written two ways

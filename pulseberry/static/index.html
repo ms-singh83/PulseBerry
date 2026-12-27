@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulseBerry</title>
+<style>
+  :root { --ink:#1f1a24; --soft:#665d6e; --line:#e2dce6; --paper:#fff; --tint:#f7f3f8; --berry:#8a1c4f; --no:#8a4b00; --no-bg:#fff4e2; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#f1ecf4; --soft:#b3a9ba; --line:#3b3341; --paper:#19151d; --tint:#241e29; --berry:#ff8fbd; --no:#ffc67a; --no-bg:#33270f; }
+  }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 system-ui,sans-serif }
+  main { max-width:860px; margin:0 auto; padding:32px 20px 80px }
+  h1 { margin:0; font-size:1.5rem; color:var(--berry) }
+  h2 { margin:56px 0 6px; font-size:1.25rem }
+  p { margin:0 0 14px; max-width:66ch } .soft { color:var(--soft) }
+  .number { font-size:4.5rem; font-weight:700; line-height:1; margin:28px 0 8px; font-variant-numeric:tabular-nums }
+  table { width:100%; border-collapse:collapse; font-size:.94rem }
+  th,td { text-align:left; padding:9px 12px 9px 0; border-bottom:1px solid var(--line); vertical-align:top }
+  th { color:var(--soft); font-weight:600 } .n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
+  .scroll { overflow-x:auto }
+  form { background:var(--tint); padding:18px; border-radius:10px }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-bottom:12px }
+  label { display:grid; gap:3px; font-size:.85rem; color:var(--soft); min-width:0 }
+  input,select,button { font:inherit; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:7px; padding:8px 10px; max-width:100% }
+  .what { flex:1 1 230px } .what input { width:100% } .small { width:90px }
+  button { cursor:pointer } button.main { background:var(--berry); border-color:var(--berry); color:var(--paper); font-weight:600 }
+  :focus-visible { outline:3px solid var(--berry); outline-offset:2px }
+  .result { margin-top:16px; min-height:1.6em; font-size:1.1rem }
+  .no { display:inline-block; background:var(--no-bg); color:var(--no); padding:4px 10px; border-radius:6px }
+</style>
+</head>
+<body>
+<main>
+  <h1>PulseBerry</h1>
+  <p class="soft">Ask how many patients match. You get a count or a refusal, never a record. All patients here are synthetic.</p>
+
+  <div class="number" id="answer">…</div>
+  <p>patients aged 18 or over when they started metformin, with type 2 diabetes, had at least one HbA1c above 5.7% on a later day.</p>
+  <table><thead><tr><th>Filter added</th><th class="n">Patients left</th></tr></thead><tbody id="steps"></tbody></table>
+
+  <h2>Ask your own question</h2>
+  <p class="soft">The starting event is optional. Ages and "before" or "after" are measured from the first time it happened.</p>
+  <form id="form">
+    <div class="row" id="index"></div>
+    <div class="row">
+      <label>Age from <input class="small" id="min" type="number" min="0" max="90"></label>
+      <label>Age to <input class="small" id="max" type="number" min="0" max="89"></label>
+      <label>Sex <select id="sex"><option value="">Any</option><option value="F">Female</option><option value="M">Male</option></select></label>
+    </div>
+    <div id="criteria"></div>
+    <div class="row"><button type="button" id="add">Add a condition</button><button class="main">Count patients</button></div>
+    <div class="result" id="result" role="status"></div>
+  </form>
+
+  <h2>Try to single someone out</h2>
+  <p>Both questions below are about more than 10 people, so each looks safe. Subtract one from the other and you would learn about the few people in between. The first is the research question. The second also counts tests from the same day.</p>
+  <button type="button" id="attack">Ask both questions</button>
+  <div class="scroll"><table><tbody id="attack-result"></tbody></table></div>
+
+  <h2>What cleaning did</h2>
+  <div class="scroll"><table><thead><tr><th>File</th><th class="n">Found</th><th class="n">Loaded</th><th class="n">Rejected</th><th class="n">Removed</th></tr></thead><tbody id="files"></tbody></table></div>
+  <br>
+  <div class="scroll"><table><thead><tr><th>Rule</th><th>Why</th><th class="n">Rows</th></tr></thead><tbody id="rules"></tbody></table></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+const show = value => typeof value === "number" ? value.toLocaleString("en") : value;
+const tableRow = (...cells) => make("tr", {}, ...cells.map(c => c instanceof Node ? c : make("td", { textContent: show(c), className: typeof c === "number" ? "n" : "" })));
+const outcome = r => r.status === "answered" ? make("strong", { textContent: `${show(r.count)} patients` }) : make("span", { className: "no", textContent: r.message || "Could not answer" });
+const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.json(); };
+async function count(query) {
+  const response = await fetch("/api/count", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(query) });
+  const body = await response.json();
+  return response.ok ? body : { status: "invalid", message: body.detail.map(d => d.msg.replace("Value error, ", "")).join("; ") };
+}
+let catalog, research;
+
+function picker(container, isIndex) {
+  const kind = make("select", {}, ...(isIndex ? [make("option", { value: "", textContent: "No starting event" })] : []),
+    ...["diagnosis", "drug", "lab"].map(k => make("option", { value: k, textContent: k[0].toUpperCase() + k.slice(1) })));
+  const list = make("datalist", { id: "list" + Math.random().toString(36).slice(2) });
+  const what = make("input", { autocomplete: "off", placeholder: "Start typing" }); what.setAttribute("list", list.id);
+  const op = make("select", {}, ...["", ">", ">=", "<", "<=", "="].map(o => make("option", { value: o, textContent: o || "any" })));
+  const value = make("input", { type: "number", step: "any", className: "small" });
+  const when = make("select", {}, ...[["any", "at any time"], ["before", "before start"], ["same_day", "same day"], ["on_or_after", "same day or after"], ["after", "after start"]].map(([v, t]) => make("option", { value: v, textContent: t })));
+  const has = make("select", {}, make("option", { value: "", textContent: "Has" }), make("option", { value: "1", textContent: "Does not have" }));
+  const label = (text, input, cls = "") => make("label", { className: cls }, text, input);
+  const whatLabel = label("Which one", what, "what"), opLabel = label("Result", op), valueLabel = label("Value", value);
+  const text = item => item.code ? `${item.name} (${item.code})${item.unit ? " in " + item.unit : ""}` : item.name;
+  const refresh = () => {
+    list.replaceChildren(...(catalog[kind.value] || []).map(item => make("option", { value: text(item) })));
+    whatLabel.hidden = !kind.value; opLabel.hidden = valueLabel.hidden = kind.value !== "lab";
+    for (const l of [whatLabel, opLabel, valueLabel]) l.style.display = l.hidden ? "none" : "";
+  };
+  kind.onchange = () => { what.value = ""; refresh(); };
+  if (!isIndex) container.append(label("Patient", has));
+  container.append(label(isIndex ? "Starting event" : "Type", kind), whatLabel, opLabel, valueLabel, list);
+  if (!isIndex) container.append(label("When", when), make("button", { type: "button", textContent: "Remove", onclick: () => container.remove() }));
+  refresh();
+  container.read = () => {
+    if (!kind.value) return null;
+    const known = catalog[kind.value].find(item => text(item) === what.value);
+    const event = { kind: kind.value, ...(known?.code ? { code: known.code } : { name: known?.name || what.value }) };
+    if (kind.value === "lab" && op.value) Object.assign(event, { op: op.value, value: value.value === "" ? null : Number(value.value) });
+    if (!isIndex) Object.assign(event, { when: when.value, exclude: !!has.value });
+    return event;
+  };
+  container.fill = event => {
+    kind.value = event.kind; refresh();
+    const item = catalog[event.kind].find(i => event.code ? i.code === event.code : i.name === event.name);
+    what.value = item ? text(item) : event.code || event.name;
+    op.value = event.op || ""; value.value = event.value ?? ""; when.value = event.when || "any";
+  };
+}
+function addCriterion(event) { const row = make("div", { className: "row" }); picker(row, false); $("criteria").append(row); if (event) row.fill(event); }
+
+$("add").onclick = () => addCriterion();
+$("form").onsubmit = async submit => {
+  submit.preventDefault();
+  const query = { criteria: [...$("criteria").children].map(row => row.read()) };
+  const index = $("index").read(); if (index) query.index = index;
+  if ($("min").value) query.min_age = Number($("min").value);
+  if ($("max").value) query.max_age = Number($("max").value);
+  if ($("sex").value) query.sex = $("sex").value;
+  $("result").replaceChildren(outcome(await count(query)));
+};
+$("attack").onclick = async () => {
+  const wider = structuredClone(research.query);
+  wider.criteria.find(c => c.kind === "lab").when = "on_or_after";
+  const first = await count(research.query), second = await count(wider);
+  $("attack-result").replaceChildren(
+    tableRow("HbA1c above 5.7% on a later day", make("td", {}, outcome(first))),
+    tableRow("HbA1c above 5.7% on the same day or later", make("td", {}, outcome(second))));
+};
+(async () => {
+  research = await get("/api/research-question"); catalog = await get("/api/catalog");
+  $("answer").textContent = research.answer.count ?? "Withheld";
+  $("steps").replaceChildren(...research.steps.map(s => tableRow(s.label, s.count ?? "Withheld")));
+  picker($("index"), true); $("index").fill(research.query.index); $("min").value = research.query.min_age;
+  research.query.criteria.forEach(addCriterion);
+  const quality = await get("/api/quality");
+  $("files").replaceChildren(...quality.files.map(f => tableRow(f.file, f.found, f.loaded, f.rejected, f.removed)));
+  $("rules").replaceChildren(...quality.rules.sort((a, b) => !Object.keys(a.rows).length - !Object.keys(b.rows).length).map(r => {
+    const rows = Object.entries(r.rows).map(([file, n]) => `${file.replace(".csv", "")}: ${show(n)}`).join("\n") || "0";
+    return tableRow(`${r.rule.replaceAll("_", " ")} (${r.action})`, r.why, make("td", { className: "n", textContent: rows, style: "white-space:pre" }));
+  }));
+})().catch(() => { $("answer").textContent = "Could not load. Is the server running?"; });
+</script>
+</body>
+</html>
