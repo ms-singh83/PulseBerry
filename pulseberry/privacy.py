@@ -106,7 +106,7 @@ def release(con: duckdb.DuckDBPyConnection, names: Pseudonymizer) -> None:
         CREATE TABLE released.patients AS
         SELECT patient_id, name_id, address_id, ssn_id, licence_id, passport_id,
             birth + shift_days AS birth_date, death + shift_days AS death_date,
-            GENDER AS sex, RACE AS race, ETHNICITY AS ethnicity
+            GENDER AS sex
         FROM clean_patients JOIN patient_tokens USING (raw_id) ORDER BY patient_id""")
     # Age is worked out before shifting: moving both dates across a leap year can change it by one.
     # Not least(age, 90): DuckDB ignores NULL there, which would turn an unknown age into 90.

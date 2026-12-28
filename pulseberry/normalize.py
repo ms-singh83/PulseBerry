@@ -81,7 +81,7 @@ def _clean_patients(con: duckdb.DuckDBPyConnection) -> None:
         dated AS (
             SELECT * REPLACE (if(birth <= today AND birth >= DATE '1880-01-01', birth, NULL) AS birth)
             FROM parsed, run_settings)
-        SELECT row_id, ID AS raw_id, FIRST, LAST, MAIDEN, ADDRESS, SSN, DRIVERS, PASSPORT, GENDER, RACE, ETHNICITY,
+        SELECT row_id, ID AS raw_id, FIRST, LAST, MAIDEN, ADDRESS, SSN, DRIVERS, PASSPORT, GENDER,
             birth, if(death <= today AND death >= coalesce(birth, death), death, NULL) AS death,
             birth IS NULL AS bad_birth, DEATHDATE IS NOT NULL AS had_death,
             CASE WHEN ID IS NULL THEN 'missing_patient_id'

@@ -54,7 +54,7 @@ loinc,name,unit,min_plausible,max_plausible
 39156-5,Body Mass Index,kg/m2,,
 42719-5,Total Bilirubin (Elevated),mg/dL,,
 4544-3,Hematocrit [Volume Fraction] of Blood by Automated count,%,,
-4548-4,Hemoglobin A1c/Hemoglobin.total in Blood,%,2,20
+4548-4,Hemoglobin A1c/Hemoglobin.total in Blood,%,3,20
 46240-8,History of Hospitalizations+Outpatient visits,{count},,
 49765-1,Calcium,mg/dL,,
 57905-2,Hemoglobin.gastrointestinal [Presence] in Stool by Immunologic method,ng/mL,,

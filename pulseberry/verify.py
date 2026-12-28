@@ -35,7 +35,7 @@ def _hba1c_percent(value: str, unit: str) -> float | None:
         number = number * 0.09148 + 2.152
     elif unit != "%":
         return None
-    return number if 2 <= number <= 20 else None
+    return number if 3 <= number <= 20 else None
 
 
 def research_answer(folder: Path) -> int:

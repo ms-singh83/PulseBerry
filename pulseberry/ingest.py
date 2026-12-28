@@ -15,7 +15,7 @@ import duckdb
 # tables are built from an explicit list, an unexpected column can never reach the output.
 REQUIRED_COLUMNS = {
     "patients": ["ID", "BIRTHDATE", "DEATHDATE", "SSN", "DRIVERS", "PASSPORT", "FIRST", "LAST", "MAIDEN",
-                 "ADDRESS", "RACE", "ETHNICITY", "GENDER"],
+                 "ADDRESS", "GENDER"],
     "conditions": ["START", "STOP", "PATIENT", "ENCOUNTER", "CODE", "DESCRIPTION"],
     "medications": ["START", "STOP", "PATIENT", "ENCOUNTER", "PAYER", "CODE", "DESCRIPTION", "REASONCODE",
                     "REASONDESCRIPTION"],

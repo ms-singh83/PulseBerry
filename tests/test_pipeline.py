@@ -56,6 +56,7 @@ def test_second_method_agrees(tables, tmp_path):
         ({"UNITS": ""}, "missing_unit"),
         ({"UNITS": "bananas"}, "unknown_unit"),
         ({"VALUE": "48"}, "implausible_value"),
+        ({"VALUE": "2.9"}, "implausible_value"),
     ],
 )
 def test_bad_observation_is_rejected_with_its_reason_and_line(tables, build, change, reason):
@@ -142,6 +143,12 @@ def test_no_identifier_in_any_output(tables, build):
         for column in ("ID", "SSN", "DRIVERS", "FIRST", "LAST", "ADDRESS"):
             assert patient[column] not in everything
     assert "enc-" not in everything and "payer-one" not in everything
+
+
+def test_race_and_ethnicity_are_not_kept(tables, build):
+    _, out = build(tables)
+    columns = {row[0] for row in query(out, "SELECT column_name FROM duckdb_columns()")}
+    assert "sex" in columns and columns.isdisjoint({"race", "ethnicity"})
 
 
 def test_media_and_rare_text_are_removed(tables, build):

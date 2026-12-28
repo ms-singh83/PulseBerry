@@ -43,7 +43,7 @@ def make_tables() -> dict[str, list[dict]]:
             tables["patients"].append({
                 "ID": pid, "BIRTHDATE": birth, "SSN": f"999-{len(tables['patients']):02}-0001",
                 "DRIVERS": f"S{len(tables['patients']):08}", "FIRST": f"Ada{number}00", "LAST": f"{group}77",
-                "ADDRESS": f"{number} {group} Street", "GENDER": "F", "RACE": "white", "ETHNICITY": "nonhispanic",
+                "ADDRESS": f"{number} {group} Street", "GENDER": "F",
             })  # fmt: skip
             if diabetic:
                 tables["conditions"].append(

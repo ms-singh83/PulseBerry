@@ -5,20 +5,21 @@
 <style>
   @page { size: A4; margin: 0 }
   * { box-sizing: border-box; margin: 0 }
-  body { width: 210mm; height: 297mm; padding: 12mm 14mm 9mm; font: 9pt/1.4 Inter, "Helvetica Neue", Arial, sans-serif; color: #231c28; display: flex; flex-direction: column; justify-content: space-between; -webkit-print-color-adjust: exact }
+  body { width: 210mm; height: 297mm; padding: 12mm 14mm 9mm; font: 8.3pt/1.34 Inter, "Helvetica Neue", Arial, sans-serif; color: #231c28; display: flex; flex-direction: column; justify-content: space-between; -webkit-print-color-adjust: exact }
   b { font-weight: 650 }
-  header { display: grid; grid-template-columns: 1fr auto; gap: 10mm; align-items: center; background: #7d1746; color: #fff; margin: -12mm -14mm 0; padding: 10mm 14mm 8mm }
+  header { display: grid; grid-template-columns: 1fr auto; gap: 10mm; align-items: center; background: #7d1746; color: #fff; margin: -12mm -14mm 0; padding: 7mm 14mm 6mm }
   h1 { font-size: 23pt; line-height: 1.1; letter-spacing: -.02em }
   header p { font-size: 10.5pt; margin-top: 2mm; max-width: 108mm }
-  .answer { text-align: right; font-size: 9pt; line-height: 1.35 } .answer strong { display: block; font-size: 44pt; line-height: 1; letter-spacing: -.03em }
-  h2 { font-size: 12.5pt; color: #7d1746; margin-bottom: 1.8mm }
+  .answer { text-align: right; font-size: 9pt; line-height: 1.35 } .answer strong { display: block; font-size: 38pt; line-height: 1; letter-spacing: -.03em }
+  h2 { font-size: 11.5pt; color: #7d1746; margin-bottom: 1.2mm }
   .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5mm } .steps b { display: block; font-size: 10pt; border-top: 1.6pt solid #7d1746; padding-top: 1.4mm; margin-bottom: .6mm }
-  .guard { background: #f8eef3; border-radius: 3mm; padding: 4.5mm 5mm; display: grid; grid-template-columns: 1.12fr 1fr; gap: 7mm; align-items: center }
+  .guard { background: #f8eef3; border-radius: 3mm; padding: 3mm 5mm; display: grid; grid-template-columns: 1.12fr 1fr; gap: 7mm; align-items: center }
   .ask { display: grid; grid-template-columns: 1fr auto; gap: 1.5mm 3mm; align-items: center; background: #fff; border-radius: 2mm; padding: 2.4mm 3.2mm } .ask + .ask { margin-top: 2mm }
   .ask span { font-weight: 700; font-size: 10.5pt } .no { color: #a34a00 } .yes { color: #1c6b43 }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 9mm }
-  ul { padding-left: 3.6mm } li { margin-bottom: .9mm } li::marker { color: #7d1746 }
-  table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 2mm } th { text-align: left; font-weight: 650; color: #6a5f70 } th, td { padding: 1.15mm 4mm 1.15mm 0; border-bottom: .5pt solid #ddd2da; vertical-align: top }
+  ul { padding-left: 3.6mm } li { margin-bottom: .5mm } li::marker { color: #7d1746 }
+  h3 { font-size: 8.8pt; margin: 1.6mm 0 .6mm } code { font-size: 7.8pt }
+  .did { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm }
   footer { color: #6a5f70; font-size: 8pt }
 </style>
 <header>
@@ -42,7 +43,7 @@
     <ul><li><b>25,546 wrong unit labels.</b> Protein and globulin results were marked with each other's unit. The size of the value shows the right one.</li>
     <li><b>2,144 heart traces and images</b> stored as lab values. A search for names would never find them.</li></ul></div>
   <div><h2>Why you can trust 66</h2>
-    <ul><li>A second count, sharing no code, agrees.</li><li>The answer is the same with dates shifted or not.</li><li>All 19 break-it checks pass, and the bad rows did not change the answer.</li></ul></div>
+    <ul><li>A second count, sharing no code, agrees. So does a run on a second computer.</li><li>The answer is the same with dates shifted or not.</li><li>All 19 break-it checks pass, and the bad rows did not change the answer.</li></ul></div>
 </section>
 
 <section class="guard">
@@ -68,11 +69,29 @@
 <section>
   <h2>AI log</h2>
   <p><b>Used for:</b> Claude Code planned the work, explored the data, wrote the code and tests, and drafted the documents.</p>
-  <table><tr><th>What it got wrong</th><th>How it was caught</th><th>What changed</th></tr>
-    <tr><td>Treated patients with no birth date as 90 years old</td><td>A test with an impossible birthday</td><td>Unknown ages stay unknown</td></tr>
-    <tr><td>Built a lookup of 10 insurers with 371,210 rows</td><td>The run hung, so each step was timed</td><td>Now runs in about 8 seconds</td></tr>
-    <tr><td>Expected an answer the guard should refuse</td><td>The test failed</td><td>The guard was right, so the test was fixed</td></tr></table>
-  <p><b>Rejected:</b> converting globulin by its label, which would have made nearly every value ten times too small. <b>Checked on a second computer:</b> same row counts, same 66.</p>
+  <div class="two log">
+    <div><h3>What AI got wrong</h3>
+      <ul><li><b>Age bug:</b> <code>least(NULL, 90)</code> returns 90 in DuckDB, so patients with no birth date counted as adults.</li>
+      <li><b>Join explosion:</b> duplicates in a lookup table made the run hang.</li>
+      <li><b>Name clash:</b> SQL treats <code>VALUE</code> and <code>value</code> as the same column.</li>
+      <li><b>Outdated function:</b> it used a DuckDB feature that no longer exists.</li>
+      <li><b>Python version:</b> some code didn't work on Python 3.11, which we say we support.</li></ul>
+      <p>All five were caught by tests, checks or failed runs, and fixed.</p></div>
+    <div><h3>What we changed</h3>
+      <ul><li><b>Removed race and ethnicity:</b> no question needs them.</li>
+      <li><b>Reject HbA1c below 3%, not 2%:</b> 4,547 unrealistic results.</li></ul>
+      <h3>What we rejected, and why</h3>
+      <ul><li><b>Plain hashing of IDs:</b> anyone with a real ID could hash it and find the match.</li>
+      <li><b>Converting units by label alone:</b> it would make globulin ten times too small.</li>
+      <li><b>Deleting every record dated after death:</b> most are death certificates.</li></ul></div>
+  </div>
+  <h3>Important things AI did</h3>
+  <div class="did">
+    <div><b>HMAC-SHA256</b> with a secret key, for stable made-up IDs</div>
+    <div><b>Age before shifting</b>, so leap years can't change who is 18</div>
+    <div><b>Leak scan</b> that stops the run if a real identifier appears</div>
+    <div><b>Parameterised queries</b>, which block SQL injection</div>
+  </div>
 </section>
 
 <footer>github.com/ms-singh83/PulseBerry &nbsp; Data: Coherent Data Set, MITRE, CC BY 4.0. All patients are synthetic.</footer>
