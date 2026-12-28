@@ -60,7 +60,8 @@ Made-up IDs and date shifts come from a secret key, created on first run at `~/.
 
 ## More
 
-- [Design, limits and AI log](docs/ONE_PAGE.md)
+- [One page: design, limits and AI log](docs/ONE_PAGE.pdf)
+- [Longer design notes](docs/DESIGN_NOTES.md)
 - [Demo script](docs/DEMO.md)
 
 Data: [Coherent Data Set](https://registry.opendata.aws/synthea-coherent-data/), MITRE, CC BY 4.0. All patients are synthetic.

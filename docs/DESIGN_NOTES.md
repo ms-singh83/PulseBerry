@@ -1,4 +1,4 @@
-# PulseBerry on one page
+# PulseBerry design notes
 
 **Answer: 66 patients.** 215 started metformin. All were adults with type 2 diabetes, and 66 had an HbA1c above 5.7% on a later day.
 
